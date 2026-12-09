@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Cloud Is Not a Cloud</title>
+<meta name="claude:search" content="An interactive educational page that starts with a calm blue sky and one white cloud, then dives into a dark glowing network map. Click four nodes (your device, router and ISP, fiber-optic cables, data center) while an animated data packet travels between them. Resembles a creative-coding essay about the physical internet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#05070d;color:#e8f1ff;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:4px}
+
+/* ---------- Sky ---------- */
+#sky{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4rem;padding:24px;text-align:center;background:linear-gradient(180deg,#4f9fee 0%,#8fc7f8 55%,#d6ecfd 100%);transition:opacity 1.5s ease}
+#sky h1{font-weight:300;font-size:clamp(1.9rem,6vw,3.6rem);letter-spacing:-.01em;color:#fff;text-shadow:0 2px 24px rgba(20,80,160,.25);transition:opacity .6s}
+#sky .hint{font-size:.95rem;color:rgba(255,255,255,.9);animation:pulse 2.6s ease-in-out infinite;transition:opacity .6s}
+#sky .site{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));font-size:.85rem;letter-spacing:.04em;color:rgba(255,255,255,.8)}
+.float{animation:float 6s ease-in-out infinite}
+#cloudBtn{display:block;width:min(64vw,360px);background:none;border:0;cursor:pointer;transition:transform 1.6s cubic-bezier(.75,0,.9,.35);filter:drop-shadow(0 18px 30px rgba(30,90,170,.28))}
+#cloudBtn svg{display:block;width:100%;height:auto;overflow:visible}
+#cloudBtn:hover:not(:disabled){transform:scale(1.04)}
+.leaving #cloudBtn{transform:scale(45)}
+.leaving h1,.leaving .hint,.leaving .site{opacity:0}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ---------- Network ---------- */
+#net{position:fixed;inset:0;z-index:1;opacity:0;visibility:hidden;background:radial-gradient(ellipse at 50% 40%,#0c1424 0%,#05070d 70%)}
+#net.on{visibility:visible;opacity:1;transition:opacity 1.6s ease}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0;display:flex;justify-content:space-between;gap:16px;pointer-events:none}
+#top .t{font-weight:600;font-size:.95rem}
+#top .n{font-size:.78rem;color:#8fa3c4;margin-top:3px;max-width:34ch;line-height:1.4}
+#count{font-size:.85rem;color:#8fe9ff;white-space:nowrap}
+.node{position:absolute;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:1.5px solid var(--c);background:rgba(8,12,22,.75);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 18px -2px var(--c),inset 0 0 14px -6px var(--c);transition:transform .25s,box-shadow .25s}
+.node:hover,.node.active{transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 34px 2px var(--c),inset 0 0 18px -4px var(--c)}
+.node svg{width:30px;height:30px;stroke:var(--c);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node .lb{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.85rem;color:#dbe8ff;text-shadow:0 0 8px #000}
+.node .ck{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:var(--c);color:#05070d;font-size:12px;font-weight:700;display:none;place-items:center}
+.node.seen .ck{display:grid}
+.node:not(.seen):not(.active)::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid var(--c);opacity:0;animation:ring 2.4s ease-out infinite}
+@keyframes ring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+#panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 28px));padding:18px 20px;border-radius:14px;border:1px solid rgba(143,233,255,.22);background:rgba(8,12,22,.82);backdrop-filter:blur(8px);min-height:132px}
+#panel h2{font-size:1.1rem;font-weight:600;margin-bottom:6px;color:var(--pc,#8fe9ff)}
+#panel p{font-size:.93rem;line-height:1.55;color:#c9d7ee}
+#panel .where{margin-top:8px;font-size:.84rem;color:#8fa3c4}
+#panel .where b{font-weight:600;color:#dbe8ff}
+
+/* ---------- Final ---------- */
+#final{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:28px;text-align:center;background:rgba(3,5,10,.86);opacity:0;visibility:hidden;transition:opacity 1.4s ease,visibility 1.4s}
+#final.show{opacity:1;visibility:visible}
+#final p{font-weight:300;font-size:clamp(1.6rem,5.4vw,3.1rem);line-height:1.25;max-width:20ch;text-shadow:0 0 30px rgba(94,231,255,.45)}
+#final .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#final button{padding:11px 20px;border-radius:99px;border:1px solid rgba(143,233,255,.5);background:transparent;cursor:pointer;font-size:.92rem;transition:background .2s}
+#final button:hover{background:rgba(143,233,255,.14)}
+
+@media (max-width:700px){
+ .node{width:58px;height:58px}.node svg{width:26px;height:26px}
+ #panel{padding:14px 16px;min-height:150px}
+ #top .n{font-size:.74rem}
+}
+@media (prefers-reduced-motion:reduce){.float,#sky .hint,.node::after{animation:none!important}#cloudBtn{transition-duration:.01s}}
+</style>
+</head>
+<body>
+
+<section id="sky">
+  <div class="site">The Cloud Is Not a Cloud</div>
+  <h1>Where does your data go?</h1>
+  <div class="float">
+    <button id="cloudBtn" aria-label="Click the cloud to follow your data">
+      <svg viewBox="0 0 200 120" aria-hidden="true"><g fill="#fff"><circle cx="62" cy="76" r="34"/><circle cx="104" cy="54" r="44"/><circle cx="146" cy="74" r="34"/><rect x="28" y="76" width="146" height="34" rx="17"/></g></svg>
+    </button>
+  </div>
+  <div class="hint">Click the cloud to find out</div>
+</section>
+
+<section id="net" aria-label="Network visualization">
+  <canvas id="cv"></canvas>
+  <div id="top">
+    <div><div class="t">The Cloud Is Not a Cloud</div><div class="n">A simplified illustration of one possible route, not a trace of your own connection.</div></div>
+    <div id="count">0 of 4 explored</div>
+  </div>
+  <div id="nodes"></div>
+  <div id="panel" aria-live="polite"><h2>Follow the packet</h2><p>A small packet of data is travelling from you to a data center and back. Select each glowing node to see what it physically is.</p></div>
+  <div id="final">
+    <p>The cloud is not somewhere else. It is physical infrastructure.</p>
+    <div class="row"><button id="again">Keep exploring</button><button id="back">Back to the sky</button></div>
+  </div>
+</section>
+
+<script>
+(function(){
+var STAGES=[
+ {name:"Your Device",c:"#5ee7ff",
+  icon:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  text:"Every request starts in a machine you can hold. Chips turn a tap into bits, and a radio or cable sends them out as electrical and radio signals.",
+  where:"Phone, laptop, tablet: metal, silicon and a battery."},
+ {name:"Router / ISP",c:"#6fa8ff",
+  icon:'<rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 17h.01M11 17h.01M8 11a6 6 0 0 1 8 0M5.5 8.5a10 10 0 0 1 13 0"/>',
+  text:"Your router passes your traffic to your internet service provider. From there it hops through local cabinets and exchange buildings that decide where it goes next.",
+  where:"A box in your home, then street cabinets and exchange buildings."},
+ {name:"Fiber-Optic Cables",c:"#a58bff",
+  icon:'<path d="M3 8c6 0 6 8 12 8h6M3 12c5 0 7 4 12 4M3 16h18"/>',
+  text:"Your data becomes pulses of light inside strands of glass thinner than a hair. Bundled into cables, they run under streets, across countries and along the ocean floor.",
+  where:"Buried ducts, utility poles and undersea cables."},
+ {name:"Data Center",c:"#ff8bd1",
+  icon:'<rect x="4" y="3" width="16" height="6" rx="1"/><rect x="4" y="11" width="16" height="6" rx="1"/><path d="M7 6h.01M7 14h.01M8 21h8M12 17v4"/>',
+  text:"The destination is a large building full of servers. They need constant electricity, cooling and a lot of water or air to stay running. This is what people call the cloud.",
+  where:"Warehouse-sized buildings of servers, power systems and cooling."}
+];
+var $=function(id){return document.getElementById(id)};
+var sky=$("sky"),net=$("net"),cv=$("cv"),ctx=cv.getContext("2d"),nodesEl=$("nodes"),panel=$("panel"),fin=$("final");
+var W,H,dpr,pos=[],ctrl=[],parts=[],btns=[],seen={},seenCount=0,running=false,finalShown=false,finalTimer;
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+STAGES.forEach(function(s,i){
+  var b=document.createElement("button");
+  b.className="node";b.style.setProperty("--c",s.c);
+  b.setAttribute("aria-label",s.name);
+  b.innerHTML='<svg viewBox="0 0 24 24">'+s.icon+'</svg><span class="lb">'+s.name+'</span><span class="ck">&#10003;</span>';
+  b.onclick=function(){select(i)};
+  nodesEl.appendChild(b);btns.push(b);
+});
+
+function layout(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  var m=W<700,f,top=m?110:120,ph=m?H-top-190:H-top-210;
+  f=m?[[.28,0],[.72,.33],[.28,.66],[.72,1]]:[[.1,.55],[.37,.12],[.63,.9],[.9,.4]];
+  pos=f.map(function(p){return{x:p[0]*W,y:top+p[1]*Math.max(ph,200)}});
+  ctrl=[];
+  for(var i=0;i<3;i++){
+    var a=pos[i],b=pos[i+1],dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,k=(i%2?1:-1)*l*.14;
+    ctrl.push({x:(a.x+b.x)/2-dy/l*k,y:(a.y+b.y)/2+dx/l*k});
+  }
+  btns.forEach(function(b,i){b.style.left=pos[i].x+"px";b.style.top=pos[i].y+"px"});
+  parts=[];
+  for(var j=0;j<(m?45:80);j++)parts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.15,vy:(Math.random()-.5)*.15,r:Math.random()*1.4+.3,a:Math.random()*.5+.1});
+}
+function bez(i,u){
+  var a=pos[i],b=pos[i+1],c=ctrl[i],v=1-u;
+  return{x:v*v*a.x+2*v*u*c.x+u*u*b.x,y:v*v*a.y+2*v*u*c.y+u*u*b.y};
+}
+function select(i){
+  var s=STAGES[i];
+  btns.forEach(function(b,k){b.classList.toggle("active",k===i)});
+  if(!seen[i]){seen[i]=1;seenCount++;btns[i].classList.add("seen")}
+  $("count").textContent=seenCount+" of 4 explored";
+  panel.style.setProperty("--pc",s.c);
+  panel.innerHTML="<h2>"+s.name+"</h2><p>"+s.text+'</p><div class="where"><b>Physically:</b> '+s.where+"</div>";
+  if(seenCount===4&&!finalShown){finalShown=true;finalTimer=setTimeout(function(){fin.classList.add("show")},3200)}
+}
+
+var s=0,dir=1,last=0,trail=[],heading=0;
+function ease(u){return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2}
+function frame(t){
+  if(!running)return;
+  var dt=Math.min(t-last,50)/1000;last=t;
+  s+=dir*dt/(reduce?4:2.6);
+  if(s>=3){s=3;dir=-1}
+  if(s<=0){s=0;dir=1}
+  ctx.clearRect(0,0,W,H);
+  // ambient particles
+  parts.forEach(function(p){
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+    ctx.fillStyle="rgba(150,210,255,"+p.a+")";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();
+  });
+  // edges
+  for(var i=0;i<3;i++){
+    var a=pos[i],b=pos[i+1],c=ctrl[i];
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);
+    ctx.strokeStyle=STAGES[i].c;ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.shadowColor=STAGES[i].c;ctx.shadowBlur=16;ctx.stroke();
+    ctx.shadowBlur=0;ctx.globalAlpha=.9;ctx.strokeStyle="#fff";ctx.lineWidth=1;
+    ctx.setLineDash([3,20]);ctx.lineDashOffset=-t*.025;ctx.stroke();
+    ctx.restore();
+    for(var k=0;k<3;k++){
+      var u=((t/5000)+k/3+i*.2)%1,q=bez(i,u);
+      ctx.fillStyle=STAGES[i].c;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(q.x,q.y,1.8,0,6.283);ctx.fill();ctx.globalAlpha=1;
+    }
+  }
+  // node glow
+  for(var n=0;n<4;n++){
+    var boost=Math.max(0,1-Math.abs(s-n)*2.4),pulse=.5+.5*Math.sin(t/700+n),
+        r=(btns[n].classList.contains("active")?95:75)+boost*40,
+        g=ctx.createRadialGradient(pos[n].x,pos[n].y,0,pos[n].x,pos[n].y,r);
+    g.addColorStop(0,STAGES[n].c+(boost>0?"66":"33"));g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.globalAlpha=.6+.4*pulse;ctx.fillStyle=g;ctx.beginPath();ctx.arc(pos[n].x,pos[n].y,r,0,6.283);ctx.fill();ctx.globalAlpha=1;
+  }
+  // packet
+  var seg=Math.min(2,Math.floor(s)),u=ease(s-seg>=1?1:s-seg);
+  if(s>=3){seg=2;u=1}
+  var p=bez(seg,u);
+  if(trail.length){heading=Math.atan2(p.y-trail[0].y,p.x-trail[0].x)}
+  trail.unshift(p);if(trail.length>24)trail.pop();
+  for(var j=trail.length-1;j>0;j--){
+    ctx.globalAlpha=(1-j/trail.length)*.55;ctx.fillStyle="#8fe9ff";
+    ctx.beginPath();ctx.arc(trail[j].x,trail[j].y,4*(1-j/trail.length)+.5,0,6.283);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(heading);
+  ctx.shadowColor="#8fe9ff";ctx.shadowBlur=22;ctx.fillStyle="#fff";
+  ctx.fillRect(-6,-4,12,8);ctx.restore();
+  ctx.fillStyle="#8fa3c4";ctx.font="12px system-ui,sans-serif";ctx.textAlign="center";
+  ctx.fillText(dir>0?"request":"response",p.x,p.y-16);
+  requestAnimationFrame(frame);
+}
+
+function start(){
+  sky.classList.add("leaving");$("cloudBtn").disabled=true;
+  setTimeout(function(){
+    layout();net.classList.add("on");sky.style.opacity="0";sky.style.pointerEvents="none";
+    running=true;last=performance.now();s=0;dir=1;trail=[];requestAnimationFrame(frame);
+  },reduce?100:1150);
+  setTimeout(function(){sky.style.display="none"},reduce?400:2900);
+}
+$("cloudBtn").onclick=start;
+$("again").onclick=function(){fin.classList.remove("show")};
+$("back").onclick=function(){
+  clearTimeout(finalTimer);fin.classList.remove("show");net.classList.remove("on");running=false;
+  seen={};seenCount=0;finalShown=false;
+  btns.forEach(function(b){b.classList.remove("seen","active")});
+  $("count").textContent="0 of 4 explored";
+  panel.innerHTML="<h2>Follow the packet</h2><p>A small packet of data is travelling from you to a data center and back. Select each glowing node to see what it physically is.</p>";
+  sky.style.display="";sky.style.pointerEvents="";void sky.offsetWidth;
+  sky.classList.remove("leaving");sky.style.opacity="1";$("cloudBtn").disabled=false;
+};
+addEventListener("resize",function(){if(running)layout()});
+})();
+</script>
+</body>
+</html>
